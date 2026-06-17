@@ -31,7 +31,7 @@
 
 ---
 
-## 📋 Overview
+## Overview
 
 **CERBERUS** is a lightweight Linux-based cybersecurity tool purpose-built for **authorized** reconnaissance and security assessments of gaming infrastructure — game servers, hosting panels, databases, and web services.
 
@@ -205,7 +205,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
-## v2.0 Changelog
+## commands
 
 ### Full Port Scanning
 - **`--mode standard`** — scans ports 1–1023 + all ~100 known gaming/service ports (~1,100 total)
@@ -214,7 +214,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 - **`--mode gaming`** — gaming ports only
 
 ### Device Fingerprinting
-CERBERUS now guesses the device type and OS from port signatures, banners, and hostnames:
+CERBERUS guesses the device type and OS from port signatures, banners, and hostnames:
 
 | Device Type | Key Signals |
 |-------------|-------------|
@@ -229,5 +229,3 @@ CERBERUS now guesses the device type and OS from port signatures, banners, and h
 | 🖨️ Network Printer | RAW print (9100), IPP (631) |
 | 🏠 IoT Device | MQTT (1883), CoAP (5683) |
 
-### Enhanced Port Database
-Expanded from 30 to **120+ known ports** across 15 categories including IoT, DevOps (Docker, Kubernetes), media streaming, VPN, and more.
