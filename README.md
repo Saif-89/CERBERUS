@@ -45,7 +45,7 @@ Like the three-headed dog guarding the gates of the underworld, CERBERUS watches
 
 ---
 
-## ✨ Features
+## Features
 
 - **Custom ASCII Cerberus banner** — three-headed dog in Rich terminal styling
 - **Concurrent port scanner** — checks 30+ gaming & infrastructure ports in parallel
@@ -59,7 +59,7 @@ Like the three-headed dog guarding the gates of the underworld, CERBERUS watches
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Clone & Install
 
@@ -129,7 +129,7 @@ CERBERUS evaluates 11 security rules and builds a cumulative risk score:
 
 ---
 
-## 🎮 Scanned Ports
+## Scanned Ports
 
 | Port | Service | Category |
 |------|---------|----------|
