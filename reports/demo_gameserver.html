@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CERBERUS Report — 192.168.1.10</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0a0c10;--surface:#111318;--border:#1e2230;--accent:#00bfff;--text:#e2e8f0;--muted:#64748b}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+
+  /* Header */
+  .site-header{background:linear-gradient(135deg,#0a0c10,#0d1117,#0a0c10);
+    border-bottom:1px solid var(--border);padding:2.5rem 0 2rem;text-align:center;position:relative;overflow:hidden}
+  .site-header::before{content:'';position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 70% 80% at 50% 0%,rgba(0,191,255,.09),transparent)}
+  .ascii{font-family:'Courier New',monospace;font-size:clamp(.38rem,1vw,.68rem);
+    line-height:1.25;color:#00bfff;white-space:pre;display:inline-block;
+    text-shadow:0 0 14px rgba(0,191,255,.5);margin-bottom:1rem}
+  .site-title{font-size:clamp(1.8rem,4vw,3rem);font-weight:900;letter-spacing:.25em;
+    color:#00bfff;text-shadow:0 0 24px rgba(0,191,255,.55);margin-bottom:.2rem}
+  .site-sub{font-size:.85rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .meta-bar{margin-top:1.5rem;display:flex;justify-content:center;gap:1rem;flex-wrap:wrap}
+  .meta-chip{background:rgba(0,191,255,.08);border:1px solid rgba(0,191,255,.18);
+    border-radius:8px;padding:.35rem .9rem;font-size:.8rem;color:#999}
+  .meta-chip strong{color:#00bfff}
+
+  /* Layout */
+  .content{max-width:1280px;margin:0 auto;padding:2rem 1.5rem 5rem}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);
+    border-radius:14px;padding:1.5rem;margin-bottom:1.5rem}
+  .card-title{font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:1rem;padding-bottom:.75rem;border-bottom:1px solid var(--border)}
+
+  /* Score gauge */
+  .score-wrap{display:flex;align-items:center;gap:2rem;flex-wrap:wrap}
+  .gauge-wrap{position:relative;width:160px;height:160px;flex-shrink:0}
+  .gauge-wrap canvas{width:100%;height:100%}
+  .gauge-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge-num{font-size:2.6rem;font-weight:900;color:#ff0044;line-height:1}
+  .gauge-den{font-size:.8rem;color:var(--muted)}
+  .threat-pill{display:inline-block;padding:.5rem 1.8rem;border-radius:100px;
+    font-size:1.05rem;font-weight:900;letter-spacing:.18em;margin-bottom:.6rem;
+    border:2px solid #ff0044;color:#ff0044;background:#ff004418}
+
+  /* Tables */
+  table{width:100%;border-collapse:collapse}
+  th{font-size:.66rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);padding:.6rem .8rem;border-bottom:1px solid var(--border);text-align:left}
+  td{padding:.7rem .8rem;font-size:.87rem;border-bottom:1px solid rgba(30,34,48,.55);vertical-align:middle}
+  tr:hover td{background:rgba(0,191,255,.035)}
+  tr:last-child td{border-bottom:none}
+
+  /* Charts */
+  .charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem}
+  .chart-wrap{position:relative;height:240px}
+
+  /* CVE accordion */
+  .cve-section{border:1px solid var(--border);border-radius:10px;margin-bottom:.75rem;overflow:hidden}
+  .cve-header{display:flex;align-items:center;gap:.6rem;padding:.9rem 1.2rem;
+    background:#0d1117;cursor:pointer;user-select:none;flex-wrap:wrap}
+  .cve-header:hover{background:#111520}
+  .cve-toggle{margin-left:auto;color:#444;font-size:.85rem;transition:.2s}
+  .cve-body{background:#0a0c10;border-top:1px solid var(--border)}
+
+  /* Stats bar */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem}
+  .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:1rem 1.2rem;text-align:center}
+  .stat-num{font-size:2rem;font-weight:900;line-height:1}
+  .stat-lbl{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:.2rem}
+
+  /* Footer */
+  .site-footer{text-align:center;color:var(--muted);font-size:.76rem;margin-top:3rem;
+    padding-top:1.5rem;border-top:1px solid var(--border);letter-spacing:.06em}
+  .site-footer strong{color:#00bfff}
+
+  /* Misc */
+  a{color:#00bfff;text-decoration:none}
+  a:hover{text-decoration:underline}
+  @media(max-width:600px){.charts-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="site-header">
+  <div class="ascii">        /\___/\       /\___/\       /\___/\
+       ( o   o )     ( o   o )     ( o   o )
+       (  =^=  )     (  =^=  )     (  =^=  )
+        )     (       )     (       )     (
+       ( (   ) )     ( (   ) )     ( (   ) )
+      (__(   )__)   (__(   )__)   (__(   )__)
+         |   |         |   |         |   |
+          \_/           \_/           \_/
+            \____________|____________/
+                         |
+                    _____|_____
+                   /           \
+                  /   CERBERUS  \
+                 /_______________\</div>
+  <div class="site-title">⚔ CERBERUS ⚔</div>
+  <div class="site-sub">Guardian of Gaming Realms — Security Assessment Report v3.1</div>
+  <div class="meta-bar">
+    <div class="meta-chip">🎯 <strong>192.168.1.10</strong></div>
+    <div class="meta-chip">🏷️ gameserver.local</div>
+    <div class="meta-chip">🐧 <strong>Linux Server</strong></div>
+    <div class="meta-chip">🕐 2026-06-18 23:48:39</div>
+    <div class="meta-chip">⏱️ 8.3s</div>
+    <div class="meta-chip">🔍 10,100 ports probed</div>
+    <div class="meta-chip">🚪 <strong>8 open</strong></div>
+  </div>
+</header>
+
+<main class="content">
+
+  <!-- STAT BOXES -->
+  <div class="stat-grid" style="margin-bottom:1.5rem">
+    <div class="stat-box">
+      <div class="stat-num" style="color:#00bfff">8</div>
+      <div class="stat-lbl">Open Ports</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#ff0044">100</div>
+      <div class="stat-lbl">Risk Score /100</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#ff0044">7</div>
+      <div class="stat-lbl">Critical CVEs</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#ff6b35">6</div>
+      <div class="stat-lbl">High CVEs</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#ffd700">6</div>
+      <div class="stat-lbl">Medium CVEs</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:#e2e8f0">19</div>
+      <div class="stat-lbl">Total CVEs Found</div>
+    </div>
+  </div>
+
+  <!-- DEVICE FINGERPRINT -->
+  
+  <div class="card">
+    <div class="card-title">🔍 Device Fingerprint</div>
+    <div style="display:flex;gap:2.5rem;flex-wrap:wrap;align-items:flex-start">
+      <div style="text-align:center;min-width:130px">
+        <div style="font-size:5rem;line-height:1;margin-bottom:.5rem">🐧</div>
+        <div style="font-size:.72rem;color:#aaa;letter-spacing:.08em;text-transform:uppercase;line-height:1.4">Linux Server</div>
+      </div>
+      <div style="flex:1;min-width:220px">
+        <table style="width:100%;border-collapse:collapse">
+          <tr><td style="color:#555;font-size:.8rem;padding:5px 10px 5px 0;white-space:nowrap">Device Type</td>
+              <td style="color:#e2e8f0;font-weight:600">Linux Server</td></tr>
+          <tr><td style="color:#555;font-size:.8rem;padding:5px 10px 5px 0">OS Guess</td>
+              <td style="color:#00bfff">Linux (Ubuntu / Debian / CentOS / RHEL)</td></tr>
+          <tr><td style="color:#555;font-size:.8rem;padding:5px 10px 5px 0">Confidence</td>
+              <td style="color:#00ff88;font-weight:700">High</td></tr>
+          <tr><td style="color:#555;font-size:.8rem;padding:5px 10px 5px 0">Vendor Hint</td><td style="color:#888">VPS / Bare Metal / Cloud</td></tr>
+          <tr><td style="color:#555;font-size:.8rem;padding:5px 10px 5px 0">Ping TTL</td><td style="color:#888">64</td></tr>
+        </table>
+        <div style="margin-top:1rem">
+          <div style="font-size:.7rem;color:#444;text-transform:uppercase;letter-spacing:.1em;margin-bottom:.4rem">Evidence</div>
+          <ul style="margin:0;padding-left:1.2rem;color:#777;font-size:.82rem;line-height:1.9"><li style='padding:2px 0'>Ping TTL=64 → hints at linux android ios macos</li><li style='padding:2px 0'>SSH (22) — common on Linux/Unix</li><li style='padding:2px 0'>Linux distro name found in banner</li><li style='padding:2px 0'>OpenSSH in banner — Linux/Unix</li><li style='padding:2px 0'>nginx in banner</li><li style='padding:2px 0'>Database port(s) open — likely server</li><li style='padding:2px 0'>Gaming port(s) open: [25565, 25575, 27015]</li><li style='padding:2px 0'>SSH + gaming ports — dedicated game server</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RISK SCORE -->
+  <div class="card">
+    <div class="card-title">⚠ Risk Assessment</div>
+    <div class="score-wrap">
+      <div class="gauge-wrap">
+        <canvas id="gaugeChart"></canvas>
+        <div class="gauge-label">
+          <span class="gauge-num">100</span>
+          <span class="gauge-den">/100</span>
+        </div>
+      </div>
+      <div>
+        <div class="threat-pill">💀 CRITICAL</div>
+        <div style="color:var(--muted);font-size:.9rem;line-height:1.6;max-width:500px">
+          Rules triggered: <strong style="color:#ff0044">6</strong>
+          &nbsp;·&nbsp; Raw score: <strong style="color:#ff0044">150</strong> pts
+          <br><br>Critical exposure. Immediate remediation required — this host is at serious risk.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-title">📊 Services by Category</div>
+      <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🎯 Ports by Risk Level</div>
+      <div class="chart-wrap"><canvas id="riskChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🛡️ CVE Severity Breakdown</div>
+      <div class="chart-wrap"><canvas id="cveChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- OPEN PORTS TABLE -->
+  <div class="card">
+    <div class="card-title">🚪 Open Ports & Services</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Port</th><th>Service</th><th>Category</th>
+            <th>Risk</th><th>Version</th><th>Banner</th><th>Top CVE</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">22</strong></td>
+          <td>🔑 SSH</td>
+          <td><span style="background:#1a1a2a;color:#9b59b6;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🔑 remote</span></td>
+          <td><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🟡 MEDIUM</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">OpenSSH 8.9p1</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="OpenSSH_8.9p1 Ubuntu-3ubuntu0.6">OpenSSH_8.9p1 Ubuntu-3ubuntu0.6</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-38408" target="_blank" style="color:#ff0044;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2023-38408</a><span style="color:#555;font-size:.75em"> +4 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">80</strong></td>
+          <td>🌐 HTTP</td>
+          <td><span style="background:#0e2a3a;color:#00bfff;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🌐 web</span></td>
+          <td><span style="background:#002233;color:#00bfff;border:1px solid #00bfff;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🔵 LOW</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">nginx/1.18.0</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="nginx/1.18.0 (Ubuntu)">nginx/1.18.0 (Ubuntu)</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2022-41741" target="_blank" style="color:#ff6b35;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2022-41741</a><span style="color:#555;font-size:.75em"> +2 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">3306</strong></td>
+          <td>🗄️ MySQL</td>
+          <td><span style="background:#2a0a0a;color:#ff6b35;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🗄️ database</span></td>
+          <td><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🔴 HIGH</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">MySQL 8.0.33</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="MySQL 8.0.33">MySQL 8.0.33</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2012-2122" target="_blank" style="color:#ff0044;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2012-2122</a><span style="color:#555;font-size:.75em"> +2 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">6379</strong></td>
+          <td>🗄️ Redis</td>
+          <td><span style="background:#2a0a0a;color:#ff6b35;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🗄️ database</span></td>
+          <td><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">💀 CRITICAL</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">—</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="—">—</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2022-0543" target="_blank" style="color:#ff0044;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2022-0543</a><span style="color:#555;font-size:.75em"> +4 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">25565</strong></td>
+          <td>🎮 Minecraft-Java</td>
+          <td><span style="background:#1a2a0a;color:#7fff00;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🎮 gaming</span></td>
+          <td><span style="background:#002233;color:#00bfff;border:1px solid #00bfff;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🔵 LOW</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">—</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="—">—</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44228" target="_blank" style="color:#ff0044;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2021-44228</a><span style="color:#555;font-size:.75em"> +2 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">25575</strong></td>
+          <td>🎮 Minecraft-RCON</td>
+          <td><span style="background:#1a2a0a;color:#7fff00;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🎮 gaming</span></td>
+          <td><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">💀 CRITICAL</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">—</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="—">—</td>
+          <td><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44228" target="_blank" style="color:#ff0044;font-weight:700;font-family:monospace;text-decoration:none;font-size:.82em">CVE-2021-44228</a><span style="color:#555;font-size:.75em"> +2 more</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">27015</strong></td>
+          <td>🎮 Steam/Source</td>
+          <td><span style="background:#1a2a0a;color:#7fff00;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">🎮 gaming</span></td>
+          <td><span style="background:#002233;color:#00bfff;border:1px solid #00bfff;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🔵 LOW</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">—</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="—">—</td>
+          <td><span style="color:#444;font-size:.8em">—</span></td>
+        </tr>
+        <tr>
+          <td><strong style="color:#00bfff;font-size:1.05em">9090</strong></td>
+          <td>⚙️ Prometheus/Admin</td>
+          <td><span style="background:#2a0a14;color:#ff0044;padding:2px 8px;border-radius:6px;font-size:.72em;font-weight:600;letter-spacing:.06em;text-transform:uppercase">⚙️ admin</span></td>
+          <td><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 10px;border-radius:12px;font-size:.78em;font-weight:700;letter-spacing:1px;white-space:nowrap">🔴 HIGH</span></td>
+          <td style="font-family:monospace;font-size:.78em;color:#888">—</td>
+          <td style="font-family:monospace;font-size:.78em;color:#666;max-width:200px;
+              overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="—">—</td>
+          <td><span style="color:#444;font-size:.8em">—</span></td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CVE INTELLIGENCE -->
+  <div class="card">
+    <div class="card-title">🔴 CVE Intelligence — Per-Port Vulnerability Analysis</div>
+    <p style="color:#555;font-size:.82rem;margin-bottom:1.2rem;line-height:1.6">
+      CVEs matched against detected services. Click a port row to expand.
+      Data sourced from <a href="https://nvd.nist.gov" target="_blank">NVD (nvd.nist.gov)</a>.
+      <strong style="color:#ff6b35">Prioritise Critical and High findings for immediate patching.</strong>
+    </p>
+    
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-22')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">22</span>
+      <span style="color:#ccc">🔑 SSH</span>
+      <span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">💀 1 Critical</span><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">🔴 2 High</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(5 CVEs)</span>
+      <span class="cve-toggle" id="toggle-22">▼</span>
+    </div>
+    <div class="cve-body" id="cve-22" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-38408" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2023-38408</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 9.8</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">OpenSSH < 9.3p2</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Remote code execution via ssh-agent when agent-forwarding is enabled</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to OpenSSH 9.3p2+. Disable agent forwarding (ForwardAgent no) unless strictly needed.</td>
+        </tr>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-6387" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2024-6387</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 8.1</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">OpenSSH 8.5p1 – 9.7p1</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">regreSSHion — unauthenticated RCE in sshd via race condition in signal handler on glibc Linux</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to OpenSSH 9.8p1+. Set LoginGraceTime=0 as temporary mitigation. Restrict sshd via firewall.</td>
+        </tr>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-41617" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-41617</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 7.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">OpenSSH < 8.8</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Privilege escalation — sshd fails to drop supplemental groups in AuthorizedKeysCommand</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to OpenSSH 8.8+. Audit AuthorizedKeysCommand and AuthorizedPrincipalsCommand configs.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-51767" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2023-51767</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 6.8</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">OpenSSH < 9.6</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Row-hammer auth bypass — crafted memory fault allows auth skip in some configs</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to OpenSSH 9.6+. Harden with MaxAuthTries 3 and LoginGraceTime 20.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2016-20012" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2016-20012</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 5.3</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">OpenSSH < 8.7</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Username enumeration via timing differences in OpenSSH authentication</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade OpenSSH. Add fail2ban or similar to limit brute-force attempts.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-80')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">80</span>
+      <span style="color:#ccc">🌐 HTTP</span>
+      <span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">🔴 2 High</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(3 CVEs)</span>
+      <span class="cve-toggle" id="toggle-80">▼</span>
+    </div>
+    <div class="cve-body" id="cve-80" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2022-41741" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2022-41741</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 7.8</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">nginx < 1.22.1 / < 1.23.2</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Memory corruption in ngx_http_mp4_module — crash or info disclosure</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade nginx. Disable mp4 module in nginx.conf if not needed.</td>
+        </tr>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-23017" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-23017</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 7.7</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">nginx < 1.20.1</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Off-by-one in DNS resolver — RCE via crafted DNS UDP response</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade nginx to 1.20.1+. Restrict resolver to trusted DNS only.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2019-20372" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2019-20372</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 5.3</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">nginx < 1.17.7</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">HTTP request smuggling via keep-alive headers — cache poisoning possible</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade nginx to 1.17.7+. Review reverse-proxy trust chain.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-3306')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">3306</span>
+      <span style="color:#ccc">🗄️ MySQL</span>
+      <span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">💀 1 Critical</span><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">🔴 1 High</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(3 CVEs)</span>
+      <span class="cve-toggle" id="toggle-3306">▼</span>
+    </div>
+    <div class="cve-body" id="cve-3306" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2012-2122" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2012-2122</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 9.8</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">MySQL < 5.1.63 / < 5.5.24 / < 5.6.6 (old)</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Authentication bypass in certain MySQL/MariaDB builds — memcmp timing flaw</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade MySQL. This is a historic but critical flaw if running old versions.</td>
+        </tr>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-21980" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2023-21980</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 7.1</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">MySQL Shell < 8.0.32</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Shell injection risk in MySQL Shell < 8.0.32 plugin configs</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade MySQL Shell. Bind mysqld to 127.0.0.1 — never expose 3306 publicly.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2022-21417" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2022-21417</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 4.9</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">MySQL 5.7.x < 5.7.38 / 8.0.x < 8.0.29</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">InnoDB uncontrolled resource consumption — privileged DoS</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to MySQL 8.0.29+ or 5.7.38+.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-6379')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">6379</span>
+      <span style="color:#ccc">🗄️ Redis</span>
+      <span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">💀 2 Critical</span><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">🔴 1 High</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(5 CVEs)</span>
+      <span class="cve-toggle" id="toggle-6379">▼</span>
+    </div>
+    <div class="cve-body" id="cve-6379" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2022-0543" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2022-0543</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Redis on Debian/Ubuntu < 6.0.16</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Lua sandbox escape in Debian/Ubuntu Redis — full RCE with no auth if port is exposed</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade Redis. Bind to 127.0.0.1. Add requirepass. Rename EVAL/SCRIPT commands.</td>
+        </tr>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><span style="color:#ff0044;font-weight:700;font-family:monospace">REDIS-UNAUTH</span></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">All Redis instances without requirepass and bound to 0.0.0.0</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Redis with no auth and public exposure — full read/write/RCE via CONFIG SET</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Set requirepass in redis.conf. Bind to 127.0.0.1. Rename CONFIG and SLAVEOF commands.</td>
+        </tr>
+        <tr style="background:rgba(255,107,53,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2024-31449" target="_blank" style="color:#ff6b35;font-weight:700;text-decoration:none;font-family:monospace">CVE-2024-31449</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#331100;color:#ff6b35;border:1px solid #ff6b35;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🔴 7.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Redis < 7.2.6 / < 7.4.1</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Lua library bit module overflow — potential RCE in scripting</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to Redis 7.2.6+ or 7.4.1+. Restrict EVAL access to trusted users only.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-28425" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2023-28425</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 5.5</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Redis 7.0.x < 7.0.10</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">MSETNX command crash — DoS</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to Redis 7.0.10+.</td>
+        </tr>
+        <tr style="background:rgba(255,215,0,0.08)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2023-41053" target="_blank" style="color:#ffd700;font-weight:700;text-decoration:none;font-family:monospace">CVE-2023-41053</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#332200;color:#ffd700;border:1px solid #ffd700;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">🟡 5.5</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Redis 7.2.0</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">SINTERCARD integer overflow — DoS</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade to Redis 7.2.1+.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-25565')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">25565</span>
+      <span style="color:#ccc">🎮 Minecraft-Java</span>
+      <span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">💀 3 Critical</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(3 CVEs)</span>
+      <span class="cve-toggle" id="toggle-25565">▼</span>
+    </div>
+    <div class="cve-body" id="cve-25565" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44228" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-44228</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Minecraft Java < 1.18.1 (Log4j 2.0–2.14.1)</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Log4Shell — JNDI injection via Log4j2 in Minecraft Java server chat</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Update server to 1.18.1+. Update Log4j to 2.17.1+. Add -Dlog4j2.formatMsgNoLookups=true JVM flag.</td>
+        </tr>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><span style="color:#ff0044;font-weight:700;font-family:monospace">RCON-UNAUTH</span></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">All Minecraft RCON without password</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Minecraft RCON with no password gives full server console access</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Set rcon.password in server.properties. Bind RCON to 127.0.0.1 only.</td>
+        </tr>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-45046" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-45046</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 9.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Log4j 2.0 – 2.15.0</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Log4Shell bypass — CVE-2021-44228 fix was incomplete in Log4j 2.15.0</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade Log4j to 2.17.1+ (not just 2.15.0). Update Minecraft server.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="cve-section">
+    <div class="cve-header" onclick="toggleCVE('cve-25575')">
+      <span style="color:#00bfff;font-weight:700;font-family:monospace;min-width:60px">25575</span>
+      <span style="color:#ccc">🎮 Minecraft-RCON</span>
+      <span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:2px 7px;border-radius:8px;font-size:.72em;font-weight:700;margin-left:.4rem">💀 3 Critical</span>
+      <span style="color:#555;font-size:.82em;margin-left:.5rem">(3 CVEs)</span>
+      <span class="cve-toggle" id="toggle-25575">▼</span>
+    </div>
+    <div class="cve-body" id="cve-25575" style="display:none;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead>
+          <tr style="background:#0a0c10">
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVE ID</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">CVSS</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">AFFECTED</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">DESCRIPTION</th>
+            <th style="padding:.5rem .8rem;text-align:left;font-size:.68rem;color:#555;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #1e2230">PATCH ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-44228" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-44228</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Minecraft Java < 1.18.1 (Log4j 2.0–2.14.1)</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Log4Shell — JNDI injection via Log4j2 in Minecraft Java server chat</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Update server to 1.18.1+. Update Log4j to 2.17.1+. Add -Dlog4j2.formatMsgNoLookups=true JVM flag.</td>
+        </tr>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><span style="color:#ff0044;font-weight:700;font-family:monospace">RCON-UNAUTH</span></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 10.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">All Minecraft RCON without password</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Minecraft RCON with no password gives full server console access</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Set rcon.password in server.properties. Bind RCON to 127.0.0.1 only.</td>
+        </tr>
+        <tr style="background:rgba(255,0,68,0.10)">
+          <td style="padding:.65rem .8rem"><a href="https://nvd.nist.gov/vuln/detail/CVE-2021-45046" target="_blank" style="color:#ff0044;font-weight:700;text-decoration:none;font-family:monospace">CVE-2021-45046</a></td>
+          <td style="padding:.65rem .8rem"><span style="background:#330011;color:#ff0044;border:1px solid #ff0044;padding:3px 8px;border-radius:12px;font-size:.78em;font-weight:700;">💀 9.0</span></td>
+          <td style="padding:.65rem .8rem;font-size:.8em;color:#aaa">Log4j 2.0 – 2.15.0</td>
+          <td style="padding:.65rem .8rem;font-size:.82em;color:#ccc">Log4Shell bypass — CVE-2021-44228 fix was incomplete in Log4j 2.15.0</td>
+          <td style="padding:.65rem .8rem;font-size:.78em;color:#7ec8e3;line-height:1.5">Upgrade Log4j to 2.17.1+ (not just 2.15.0). Update Minecraft server.</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+  </div>
+
+  <!-- RISK RULES -->
+  <div class="card">
+    <div class="card-title">🔍 Risk Rules Triggered</div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Rule</th><th>Description</th><th style="text-align:center">Score</th></tr></thead>
+        <tbody>
+        <tr>
+          <td style="color:#ccc">Exposed Database Port</td>
+          <td style="color:#aaa;font-size:.85em">Database ports are publicly accessible.</td>
+          <td style="color:#ff6b35;font-weight:700;text-align:center">+25</td>
+        </tr>
+        <tr>
+          <td style="color:#ccc">HTTP Without HTTPS</td>
+          <td style="color:#aaa;font-size:.85em">Web service running without TLS encryption.</td>
+          <td style="color:#ffd700;font-weight:700;text-align:center">+15</td>
+        </tr>
+        <tr>
+          <td style="color:#ccc">Admin Panel Exposed</td>
+          <td style="color:#aaa;font-size:.85em">Management interface publicly accessible.</td>
+          <td style="color:#ff6b35;font-weight:700;text-align:center">+30</td>
+        </tr>
+        <tr>
+          <td style="color:#ccc">Game RCON Port Open</td>
+          <td style="color:#aaa;font-size:.85em">Remote console for game server is publicly accessible.</td>
+          <td style="color:#ff6b35;font-weight:700;text-align:center">+30</td>
+        </tr>
+        <tr>
+          <td style="color:#ccc">Redis Without Authentication</td>
+          <td style="color:#aaa;font-size:.85em">Redis is often deployed without auth and is trivially exploitable.</td>
+          <td style="color:#ff6b35;font-weight:700;text-align:center">+40</td>
+        </tr>
+        <tr>
+          <td style="color:#ccc">Excessive Attack Surface</td>
+          <td style="color:#aaa;font-size:.85em">Large number of open ports increases exposure.</td>
+          <td style="color:#ffd700;font-weight:700;text-align:center">+10</td>
+        </tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RECOMMENDATIONS -->
+  <div class="card">
+    <div class="card-title">💡 Security Recommendations</div>
+    
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">01</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Restrict database ports (MySQL 3306, PostgreSQL 5432, Redis 6379, MongoDB 27017) to localhost or a private VLAN. Never expose them directly to the internet.</p>
+    </div>
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">02</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Enable HTTPS using a free certificate from Let's Encrypt. Redirect all HTTP traffic (port 80) to HTTPS (port 443) and implement HSTS to enforce secure connections.</p>
+    </div>
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">03</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Restrict admin panels (Webmin, Jupyter, custom panels) behind a VPN or IP allowlist. Never expose management interfaces to the public internet.</p>
+    </div>
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">04</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Bind RCON (Minecraft port 25575) to localhost only (127.0.0.1). Use SSH tunneling to access it remotely. A compromised RCON port grants full control over the game server.</p>
+    </div>
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">05</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Bind Redis to 127.0.0.1 in redis.conf (bind 127.0.0.1). Set a strong requirepass and rename or disable dangerous commands like FLUSHALL and CONFIG.</p>
+    </div>
+    <div style="display:flex;gap:1rem;padding:1rem 1.2rem;background:rgba(0,191,255,.04);
+        border:1px solid rgba(0,191,255,.12);border-radius:8px;margin-bottom:.75rem;align-items:flex-start">
+      <div style="font-size:1.1rem;font-weight:900;color:#00bfff;opacity:.5;
+          flex-shrink:0;min-width:2rem;font-family:monospace">06</div>
+      <p style="margin:0;color:#b0bec5;font-size:.9rem;line-height:1.6">Apply the principle of least privilege to network services. Close every port that is not strictly required. Each open port is a potential entry point for attackers.</p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="site-footer">
+    Generated by <strong>CERBERUS v3.1</strong> — Guardian of Gaming Realms
+    &nbsp;·&nbsp; For authorized security assessments only &nbsp;·&nbsp; 2026-06-18 23:48:39
+  </div>
+
+</main>
+
+<script>
+// Gauge
+new Chart(document.getElementById('gaugeChart').getContext('2d'),{
+  type:'doughnut',
+  data:{datasets:[{data:[100,0],backgroundColor:['#ff0044','#1e2230'],
+    borderWidth:0,circumference:270,rotation:225}]},
+  options:{cutout:'80%',plugins:{tooltip:{enabled:false}},animation:{duration:900}}
+});
+
+// Category chart
+new Chart(document.getElementById('catChart').getContext('2d'),{
+  type:'doughnut',
+  data:{
+    labels:["remote", "web", "database", "gaming", "admin"],
+    datasets:[{data:[1, 1, 2, 3, 1],
+      backgroundColor:['#00bfff','#7fff00','#ff6b35','#9b59b6','#ffd700','#ff0044',
+                       '#00bcd4','#c084fc','#fb923c','#34d399','#f87171','#38bdf8'],
+      borderColor:'#111318',borderWidth:2}]
+  },
+  options:{plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}}}
+});
+
+// Risk bar
+new Chart(document.getElementById('riskChart').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['Safe','Low','Medium','High','Critical'],
+    datasets:[{label:'Ports',
+      data:[0, 3, 1, 2, 2],
+      backgroundColor:['#00ff88','#00bfff','#ffd700','#ff6b35','#ff0044'],
+      borderRadius:5}]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:'#aaa'},grid:{color:'#1e2230'}},
+      y:{ticks:{color:'#aaa',stepSize:1},grid:{color:'#1e2230'}}
+    }
+  }
+});
+
+// CVE severity pie
+new Chart(document.getElementById('cveChart').getContext('2d'),{
+  type:'doughnut',
+  data:{
+    labels:['Critical','High','Medium','Low'],
+    datasets:[{
+      data:[7,6,6,0],
+      backgroundColor:['#ff0044','#ff6b35','#ffd700','#00bfff'],
+      borderColor:'#111318',borderWidth:2
+    }]
+  },
+  options:{plugins:{legend:{labels:{color:'#aaa',font:{size:11}}}}}
+});
+
+// CVE accordion toggle
+function toggleCVE(id) {
+  const body   = document.getElementById(id);
+  const toggle = document.getElementById('toggle-' + id.replace('cve-',''));
+  if (body.style.display === 'none') {
+    body.style.display = 'block';
+    toggle.textContent = '▲';
+  } else {
+    body.style.display = 'none';
+    toggle.textContent = '▼';
+  }
+}
+// Auto-expand critical ports
+document.querySelectorAll('.cve-header').forEach(h => {
+  if (h.innerHTML.includes('💀')) {
+    const id = h.nextElementSibling.id;
+    document.getElementById(id).style.display = 'block';
+    const pid = id.replace('cve-','');
+    const t = document.getElementById('toggle-' + pid);
+    if (t) t.textContent = '▲';
+  }
+});
+</script>
+</body>
+</html>

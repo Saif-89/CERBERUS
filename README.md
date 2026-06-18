@@ -1,4 +1,4 @@
-# ⚔ CERBERUS — Guardian of Gaming Realms
+# ⚔ CERBERUS v3.1 — Guardian of Gaming Realms
 
 > **Authorized Gaming Infrastructure Security Assessment Tool**
 
@@ -17,51 +17,30 @@
                    /           \
                   /   CERBERUS  \
                  /_______________\
-
-  ██████╗███████╗██████╗ ██████╗ ███████╗██████╗ ██╗   ██╗███████╗
- ██╔════╝██╔════╝██╔══██╗██╔══██╗██╔════╝██╔══██╗██║   ██║██╔════╝
- ██║     █████╗  ██████╔╝██████╔╝█████╗  ██████╔╝██║   ██║███████╗
- ██║     ██╔══╝  ██╔══██╗██╔══██╗██╔══╝  ██╔══██╗██║   ██║╚════██║
- ╚██████╗███████╗██║  ██║██████╔╝███████╗██║  ██║╚██████╔╝███████║
-  ╚═════╝╚══════╝╚═╝  ╚═╝╚═════╝ ╚══════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝
-
-           ⚔  Guardian of Gaming Realms  ⚔
-        Authorized Security Assessment Tool v1.0
 ```
 
 ---
 
-## 📋 Overview
+##  Overview
 
-**CERBERUS** is a lightweight Linux-based cybersecurity tool purpose-built for **authorized** reconnaissance and security assessments of gaming infrastructure — game servers, hosting panels, databases, and web services.
-
-Like the three-headed dog guarding the gates of the underworld, CERBERUS watches three fronts simultaneously:
-
-| Head | Domain |
-|------|--------|
-| 🎮 Gaming Services | Minecraft, Steam/Source, Rust, ARMA, Terraria |
-| 🌐 Web & Admin | HTTP/S, admin panels, Webmin, Jupyter |
-| 🗄️ Backend | MySQL, PostgreSQL, Redis, MongoDB, Elasticsearch |
+**CERBERUS** is a Linux-based cybersecurity tool for **authorized** reconnaissance and security assessments of gaming infrastructure, servers, and network devices. It performs full TCP port scanning, device fingerprinting, CVE vulnerability matching, and generates professional HTML reports.
 
 ---
 
-## ✨ Features
+##  Features
 
-- **Custom ASCII Cerberus banner** — three-headed dog in Rich terminal styling
-- **Concurrent port scanner** — checks 30+ gaming & infrastructure ports in parallel
-- **Service fingerprinting** — identifies Minecraft, Steam, databases, admin panels, and more
-- **Risk scoring engine** — rule-based scoring system with 11 security checks (0–100 scale)
-- **Threat level classification** — SECURE / LOW / MEDIUM / HIGH / CRITICAL
-- **HTML dashboard report** — Bootstrap + Chart.js with gauges, bar charts, and doughnut charts
-- **Actionable recommendations** — specific remediation advice per finding
-- **Banner grabbing** — pulls service banners from HTTP, SSH, FTP
-- **Zero external scan dependencies** — pure Python sockets, no nmap required
+| Feature | Details |
+|---------|---------|
+| 🔍 **Full Port Scanning** | 1–65,535 TCP ports, 800 parallel threads, batched |
+| 📱 **Device Fingerprinting** | Android, iOS, Windows, Linux, Router, NAS, Camera, Printer, IoT |
+| 🛡️ **CVE Intelligence** | 50+ CVEs matched per service with CVSS scores and patch steps |
+| 📊 **HTML Dashboard** | 4-chart Bootstrap dashboard with per-port CVE accordion |
+| ⚠️ **Risk Scoring** | 11-rule engine → 0–100 score + threat level |
+| 🎮 **Gaming Focus** | Minecraft, Steam, Rust, ARMA, FiveM, TeamSpeak |
 
 ---
 
-## 🚀 Quick Start
-
-### 1. Clone & Install
+## Quick Start
 
 ```bash
 git clone https://github.com/yourusername/cerberus.git
@@ -69,89 +48,102 @@ cd cerberus
 pip install -r requirements.txt
 ```
 
-### 2. Run a Scan
+### Run a scan
 
 ```bash
-# Scan a target with all default ports
+# Standard scan — 1-10,000 ports + all known service ports (~10,100 total)
 python cerberus.py 192.168.1.10
 
-# Scan a hostname
-python cerberus.py gameserver.example.com
+# Full scan — all 65,535 TCP ports (recommended for phones/unknown devices)
+python cerberus.py 192.168.1.10 --mode full
 
-# Scan specific ports only
-python cerberus.py 10.0.0.5 --ports 22 80 443 25565 3306
+# Phones and slow targets — increase timeout
+python cerberus.py 192.168.1.55 --mode full --timeout 2.5
 
-# Adjust timeout for slow networks
-python cerberus.py 192.168.1.10 --timeout 2.0
+# Quick scan — known ports only (~120 ports, fastest)
+python cerberus.py 192.168.1.10 --mode quick
+
+# Gaming ports only
+python cerberus.py 192.168.1.10 --mode gaming
+
+# Specific ports
+python cerberus.py 192.168.1.10 --ports 22 80 443 5555 62078
 ```
 
-### 3. View the Report
-
-After the scan, open the generated report:
+### View the report
 
 ```bash
-# On Linux
-xdg-open reports/<target>_<timestamp>.html
-
-# On macOS
-open reports/<target>_<timestamp>.html
+xdg-open reports/<target>_<timestamp>.html   # Linux
+open     reports/<target>_<timestamp>.html   # macOS
 ```
 
 ---
 
-## 📊 Risk Scoring
+## 🔍 Scan Modes
 
-CERBERUS evaluates 11 security rules and builds a cumulative risk score:
+| Mode | Ports Scanned | Time (LAN) | Use When |
+|------|--------------|------------|----------|
+| `quick` | ~120 known ports | ~2s | Quick recon |
+| `standard` | 1–10,000 + known (~10,100) | ~15s | Default |
+| `full` | 1–65,535 | ~60–180s | Thorough / phones |
+| `gaming` | Gaming ports only | <1s | Game server focus |
 
-| Rule | Score |
-|------|-------|
-| Redis Exposed (no auth) | +40 |
-| Admin Panel Exposed | +30 |
-| Telnet Active | +35 |
-| Game RCON Port Open | +30 |
-| Elasticsearch Exposed | +35 |
-| Open Database Port | +25 |
-| RDP Exposed | +25 |
-| FTP Enabled | +20 |
-| No HTTPS | +15 |
-| SNMP Active | +15 |
-| Many Open Ports (≥6) | +10 |
+> **Tip for phones:** Always use `--mode full --timeout 2.5`. Phones use non-standard ports that aren't in the quick list.
 
-**Threat Levels:**
+---
+
+## Device Fingerprinting
+
+CERBERUS identifies device type from port patterns, TTL, banners, and hostnames:
+
+| Device | Key Detection Signals |
+|--------|----------------------|
+| 📱 **Android** | Port 5555 (ADB), port 27042 (Frida), hostname brand names, 'Android' in banner |
+| 🍎 **iPhone/iPad** | Port 62078 (lockdownd), port 3689 (iTunes), hostname contains 'iphone'/'ipad' |
+| 🪟 **Windows** | RDP (3389), SMB (445), MS-RPC (135), NetBIOS (139), TTL=128 |
+| 🐧 **Linux Server** | SSH + nginx/Apache banners, database ports, OpenSSH in banner |
+| 🍏 **macOS** | AFP (548), AirPlay (7000/7001) + SSH, hostname 'mac'/'macbook' |
+| 📡 **Router/AP** | DNS/DHCP + Web UI, MikroTik ports (8291, 8728), TTL=255 |
+| 💾 **NAS** | Ports 5000/5001 + SMB + SSH, NFS (2049), hostname 'synology'/'qnap' |
+| 🎮 **Game Server** | Gaming port combinations + SSH |
+| 📷 **IP Camera** | RTSP (554), hostname contains 'cam'/'dvr'/'hikvision' |
+| 🖨️ **Printer** | RAW print (9100), IPP/CUPS (631), LPD (515) |
+| 🏠 **IoT Device** | MQTT (1883), CoAP (5683) |
+
+---
+
+## CVE Intelligence
+
+CERBERUS matches detected services to **50+ curated CVEs** from the NVD database, sorted by CVSS score:
+
+| Service | Notable CVEs Tracked |
+|---------|----------------------|
+| OpenSSH | CVE-2024-6387 (regreSSHion RCE), CVE-2023-38408 |
+| Apache | CVE-2021-41773 (path traversal RCE), CVE-2023-25690 |
+| nginx | CVE-2021-23017 (DNS RCE) |
+| Redis | CVE-2022-0543 (Lua sandbox escape CVSS 10.0) |
+| MySQL | CVE-2012-2122, CVE-2023-21980 |
+| SMB | CVE-2017-0144 (EternalBlue), CVE-2020-0796 (SMBGhost) |
+| RDP | CVE-2019-0708 (BlueKeep), CVE-2023-35352 |
+| Webmin | CVE-2019-15107 (backdoor RCE CVSS 10.0) |
+| Minecraft | CVE-2021-44228 (Log4Shell CVSS 10.0) |
+| Docker | CVE-2024-21626 (container escape) |
+| PHP | CVE-2024-4577 (CGI RCE CVSS 9.8) |
+| Tomcat | CVE-2025-24813 (partial PUT RCE CVSS 9.8) |
+| Android ADB | ADB-NOAUTH (unauthenticated shell CVSS 10.0) |
+| ... | 40+ more |
+
+---
+
+## ⚠️ Risk Scoring
 
 | Score | Level | Meaning |
 |-------|-------|---------|
 | 0–15 | 🛡️ SECURE | Minimal attack surface |
 | 16–30 | 🔵 LOW | Minor hardening needed |
-| 31–55 | ⚠️ MEDIUM | Moderate risk, review recommended |
-| 56–75 | 🔴 HIGH | Significant exposure, act soon |
-| 76–100 | 💀 CRITICAL | Severe risk, immediate action required |
-
----
-
-## 🎮 Scanned Ports
-
-| Port | Service | Category |
-|------|---------|----------|
-| 22 | SSH | Remote |
-| 23 | Telnet | Remote |
-| 21 | FTP | Transfer |
-| 80 / 443 | HTTP / HTTPS | Web |
-| 3306 | MySQL | Database |
-| 5432 | PostgreSQL | Database |
-| 6379 | Redis | Database |
-| 27017 | MongoDB | Database |
-| 9200 | Elasticsearch | Database |
-| 25565 | Minecraft Java | Gaming |
-| 25575 | Minecraft RCON | Gaming |
-| 27015 | Steam / Source | Gaming |
-| 7777 | Unreal / Terraria | Gaming |
-| 28015 | Rust | Gaming |
-| 19132 | Minecraft Bedrock | Gaming |
-| 2302 | ARMA / Bohemia | Gaming |
-| 10000 | Webmin | Admin |
-| 9090 | Admin Panel | Admin |
-| … | and more | … |
+| 31–55 | ⚠️ MEDIUM | Review recommended |
+| 56–75 | 🔴 HIGH | Act soon |
+| 76–100 | 💀 CRITICAL | Immediate action required |
 
 ---
 
@@ -159,9 +151,10 @@ CERBERUS evaluates 11 security rules and builds a cumulative risk score:
 
 ```
 CERBERUS/
-├── cerberus.py          # Main entry point, CLI, Rich terminal UI
-├── scanner.py           # Concurrent port scanner, banner grabbing
-├── risk_engine.py       # Rule-based risk scoring and recommendations
+├── cerberus.py          # CLI entry point, Rich terminal UI
+├── scanner.py           # Full-range port scanner, device fingerprinting, TTL
+├── risk_engine.py       # 11-rule risk scoring engine
+├── cve_database.py      # 50+ CVE entries + NVD live lookup
 ├── report_generator.py  # HTML dashboard (Bootstrap + Chart.js)
 ├── assets/
 │   └── cerberus_logo.txt
@@ -172,62 +165,24 @@ CERBERUS/
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Language | Python 3.10+ |
-| Terminal UI | [Rich](https://github.com/Textualize/rich) |
-| Scanning | Python `socket` + `concurrent.futures` |
-| Report Frontend | Bootstrap 5 + Chart.js 4 |
-| No external scan deps | Pure sockets, no nmap needed |
+| Terminal UI | Rich |
+| Scanning | `socket` + `concurrent.futures` (800 threads) |
+| CVE Data | Curated NVD database + optional live API |
+| Report | Bootstrap 5 + Chart.js 4 |
 
 ---
 
 ## ⚠️ Legal Disclaimer
 
-> **CERBERUS is intended for authorized security assessments only.**
->
+> **CERBERUS is for authorized security assessments only.**
 > Only scan systems you own or have explicit written permission to test.
-> Unauthorized port scanning may violate laws including the Computer Fraud and Abuse Act (CFAA) and equivalent legislation in your jurisdiction.
->
-> The authors assume no liability for misuse of this tool.
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE) for details.
+> Unauthorized scanning may violate the CFAA and equivalent laws in your jurisdiction.
 
 ---
 
 *Built for gaming infrastructure defenders. Guard your realm.* ⚔
-
----
-
-## v2.0 Changelog
-
-### Full Port Scanning
-- **`--mode standard`** — scans ports 1–1023 + all ~100 known gaming/service ports (~1,100 total)
-- **`--mode full`** — scans all **65,535 TCP ports** using 600 parallel threads
-- **`--mode quick`** — ~100 known ports only (fastest)
-- **`--mode gaming`** — gaming ports only
-
-### Device Fingerprinting
-CERBERUS now guesses the device type and OS from port signatures, banners, and hostnames:
-
-| Device Type | Key Signals |
-|-------------|-------------|
-| 📱 Android Smartphone | Port 5555 (ADB), hostname keywords |
-| 🍎 iPhone / iPad | Port 62078 (lockdownd) |
-| 🪟 Windows PC/Server | RDP (3389), SMB (445), MS-RPC (135) |
-| 🐧 Linux Server | SSH + nginx/Apache banner, DB ports |
-| 📡 Router / Firewall | Web UI + DNS/DHCP, no server ports |
-| 💾 NAS / Storage | Ports 5000/5001 + SMB, NFS |
-| 🎮 Game Server | Gaming port combinations |
-| 📷 IP Camera / DVR | RTSP (554) |
-| 🖨️ Network Printer | RAW print (9100), IPP (631) |
-| 🏠 IoT Device | MQTT (1883), CoAP (5683) |
-
-### Enhanced Port Database
-Expanded from 30 to **120+ known ports** across 15 categories including IoT, DevOps (Docker, Kubernetes), media streaming, VPN, and more.
